@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy.exc import IntegrityError
 
-from . import events
+from . import bookings, events
 from .db import User, connect
 
 hasher = PasswordHasher()
@@ -71,4 +71,5 @@ def create_app(database_url, secret):
         return user
 
     events.install(app, database, current_user, admin)
+    bookings.install(app, database, current_user)
     return app

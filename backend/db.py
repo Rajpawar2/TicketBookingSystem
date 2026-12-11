@@ -33,3 +33,14 @@ class Event(Base):
     starts_at = Column(String, nullable=False, index=True)
     price_cents = Column(Integer, nullable=False)
     seats_available = Column(Integer, nullable=False)
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
+    event_id = Column(ForeignKey("events.id"), nullable=False, index=True)
+    tickets = Column(Integer, nullable=False)
+    total_cents = Column(Integer, nullable=False)
+    booked_at = Column(String, nullable=False)
+    status = Column(String, nullable=False)

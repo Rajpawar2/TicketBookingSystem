@@ -1,0 +1,40 @@
+from fastapi import Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from .db import Booking, Event
+from .events import Quantity, describe, get_event, money, now, write_lock
+
+
+class Order(BaseModel):
+    tickets: Quantity
+
+
+def receipt(row, event):
+    return {"id": row.id, "event": describe(event), "user_id": row.user_id,
+            "tickets": row.tickets, "total": money(row.total_cents),
+            "booked_at": row.booked_at, "status": row.status}
+
+
+def install(app, database, current_user):
+    @app.post("/api/events/{event_id}/book", status_code=201)
+    def book(event_id: int, body: Order, user=Depends(current_user), db=Depends(database)):
+        write_lock(db)
+        event = get_event(db, event_id)
+        timestamp = now()
+        if event.starts_at <= timestamp:
+            raise HTTPException(409, "This event has started")
+        if event.seats_available < body.tickets:
+            raise HTTPException(409, "Insufficient seats available")
+        event.seats_available -= body.tickets
+        row = Booking(user_id=user.id, event_id=event.id, tickets=body.tickets,
+                      total_cents=body.tickets * event.price_cents, booked_at=timestamp,
+                      status="confirmed")
+        db.add(row)
+        db.commit()
+        return receipt(row, event)
+
+    @app.get("/api/bookings/me")
+    def history(user=Depends(current_user), db=Depends(database)):
+        query = select(Booking, Event).join(Event).where(Booking.user_id == user.id)
+        return [receipt(row, event) for row, event in db.execute(query.order_by(Booking.id.desc()))]
