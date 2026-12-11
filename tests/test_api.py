@@ -183,3 +183,32 @@ def test_restart_preserves_receipt(tmp_path):
     with TestClient(create_app(url, key)) as restarted:
         row, = restarted.get("/api/bookings/me", headers=login(restarted, body)).json()
         assert row["total"] == "24.60" and row["event"]["seats_available"] == 1
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [
+    ("GET", "/api/events", None),
+    ("GET", "/api/events/search", None),
+    ("POST", "/api/events", event()),
+    ("PUT", "/api/events/1", event()),
+    ("DELETE", "/api/events/1", None),
+    ("POST", "/api/events/1/book", {"tickets": 1}),
+    ("POST", "/api/events/1/add-seats", {"seats": 1}),
+    ("GET", "/api/bookings/me", None),
+    ("POST", "/api/bookings/1/cancel", None),
+])
+def test_every_protected_route_requires_login(client, method, path, body):
+    assert client.request(method, path, json=body).status_code == 401
+
+
+def test_filters_intersect_and_invalid_values_preserve_event(client, roles):
+    admin, guest = roles
+    client.post("/api/events", headers=admin, json=event()).raise_for_status()
+    client.post("/api/events", headers=admin, json=event(code="ALT", venue="Arena", price="88")).raise_for_status()
+    result = client.get("/api/events/search", headers=guest, params={"venue": "Arena", "max_price": "13"})
+    assert result.json() == []
+    for body in (event(price="-0.01"), event(price="1.001"), event(starts_at="2030-01-01T00:00:00")):
+        assert client.put("/api/events/1", headers=admin, json=body).status_code == 422
+    for seats in (0, -1, 1.5, True, "2"):
+        assert client.post("/api/events/1/add-seats", headers=admin, json={"seats": seats}).status_code == 422
+    rows = client.get("/api/events/search", headers=guest, params={"venue": "Blue Hall"}).json()
+    assert len(rows) == 1 and rows[0]["price"] == "12.30" and rows[0]["seats_available"] == 3

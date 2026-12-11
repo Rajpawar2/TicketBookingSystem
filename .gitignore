@@ -8,3 +8,5 @@ node_modules/
 dist/
 *.bundle
 .DS_Store
+
+.verification/
