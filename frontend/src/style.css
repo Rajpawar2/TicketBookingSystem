@@ -1,0 +1,328 @@
+@import "tailwindcss";
+:root {
+  --paper: #f7f5ee;
+  --ink: #202d29;
+  --accent: #feae87;
+  --line: #c3c9bb;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.45 "Inter",
+    system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header,
+main {
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 5vw;
+}
+header {
+  height: 86px;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font:
+    bold 44px Georgia,
+    serif;
+  letter-spacing: -3px;
+}
+header strong span {
+  color: #ae462a;
+}
+small,
+.stub span,
+.ticket span {
+  font: 600 12px/1.5 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+main {
+  padding-bottom: 70px;
+}
+h1,
+h2 {
+  font-family: "Baskervville", Georgia, serif;
+  line-height: 1.08;
+}
+h1 {
+  font-size: clamp(42px, 6vw, 76px);
+  letter-spacing: -0.05em;
+}
+h2 {
+  font-size: clamp(25px, 3vw, 38px);
+  letter-spacing: -0.035em;
+}
+button {
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: var(--ink);
+  color: white;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:enabled {
+  filter: brightness(1.2);
+}
+button.light {
+  color: var(--ink);
+  background: transparent;
+}
+button.link {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  padding: 8px 0;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+input {
+  color: var(--ink);
+  border: 1px solid #929b90;
+  background: #fffefa;
+  border-radius: 4px;
+  padding: 8px 10px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+input:focus,
+button:focus-visible {
+  outline: 3px solid #497d73;
+  outline-offset: 2px;
+}
+.welcome {
+  min-height: 75vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8vw;
+  padding-top: 45px;
+}
+.poster {
+  background: #263e35;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  min-height: 440px;
+}
+.ticket {
+  background: var(--accent);
+  width: 72%;
+  padding: 28px;
+  transform: rotate(-5deg);
+  border-radius: 10px;
+  box-shadow: 8px 8px #13291f;
+}
+.ticket h1 {
+  font-size: 86px;
+  margin: 20px 0;
+}
+.barcode {
+  height: 32px;
+  border-top: 1px dashed var(--ink);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px,
+    transparent 2px 5px,
+    var(--ink) 5px 9px,
+    transparent 9px 13px
+  );
+  background-clip: content-box;
+  padding-top: 8px;
+}
+.auth form {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+.auth {
+  max-width: 370px;
+  width: 100%;
+}
+nav {
+  display: flex;
+  gap: 20px;
+  margin: 24px 0;
+}
+nav button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink);
+  padding: 8px 0;
+}
+nav [aria-current] {
+  border-color: var(--ink);
+}
+.heading,
+.receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.heading {
+  margin: 28px 0;
+}
+.filters,
+.editor {
+  background: #eaece2;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.filters,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.filters button {
+  justify-self: start;
+}
+.fields {
+  margin: 16px 0;
+}
+article {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffdf8;
+  margin: 12px 0;
+  overflow: hidden;
+}
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+  background: var(--accent);
+  border-right: 2px dashed #ac7862;
+}
+.stub strong {
+  font:
+    48px Georgia,
+    serif;
+}
+.details,
+.receipt {
+  padding: 22px;
+}
+.details {
+  flex: 1;
+  min-width: 0;
+}
+.details h2,
+.receipt h2 {
+  margin: 5px 0;
+}
+.availability {
+  margin-top: 10px;
+  font-weight: 600;
+}
+.actions,
+.admin {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.actions {
+  margin-top: 10px;
+}
+.actions input {
+  width: 85px;
+}
+.admin {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+}
+.admin form {
+  margin-top: 0;
+}
+.message,
+.empty {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.message {
+  background: #dde9df;
+}
+[role="alert"] {
+  color: #8c2f20;
+}
+.empty {
+  padding: 35px;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .welcome {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .poster {
+    min-height: 160px;
+  }
+  .ticket {
+    padding: 12px;
+    width: 58%;
+  }
+  .ticket h1 {
+    font-size: 36px;
+    margin: 2px 0;
+  }
+  .ticket h1 br {
+    display: none;
+  }
+  .barcode {
+    height: 17px;
+  }
+  .auth {
+    max-width: none;
+  }
+  .filters,
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stub {
+    min-width: 60px;
+  }
+  .details,
+  .receipt {
+    padding: 14px;
+  }
+  .receipt {
+    align-items: start;
+    flex-direction: column;
+  }
+  .heading {
+    flex-wrap: wrap;
+  }
+  header {
+    height: 66px;
+  }
+}

@@ -166,3 +166,20 @@ def test_cancel(client, roles):
     assert client.post("/api/bookings/2/cancel", headers=guest).status_code == 409
     latest = client.get("/api/bookings/me", headers=guest).json()[0]
     assert latest["status"] == "confirmed" and latest["event"]["seats_available"] == 1
+
+
+def test_restart_preserves_receipt(tmp_path):
+    url = f"sqlite:///{tmp_path}/persist.db"
+    key = secrets.token_hex(32)
+    body = account()
+    with TestClient(create_app(url, key)) as first:
+        first.post("/api/auth/register", json=body).raise_for_status()
+        from backend.db import User
+        with first.app.state.sessions.begin() as db:
+            db.query(User).one().role = "admin"
+        headers = login(first, body)
+        first.post("/api/events", headers=headers, json=event()).raise_for_status()
+        first.post("/api/events/1/book", headers=headers, json={"tickets": 2}).raise_for_status()
+    with TestClient(create_app(url, key)) as restarted:
+        row, = restarted.get("/api/bookings/me", headers=login(restarted, body)).json()
+        assert row["total"] == "24.60" and row["event"]["seats_available"] == 1
