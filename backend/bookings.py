@@ -38,3 +38,21 @@ def install(app, database, current_user):
     def history(user=Depends(current_user), db=Depends(database)):
         query = select(Booking, Event).join(Event).where(Booking.user_id == user.id)
         return [receipt(row, event) for row, event in db.execute(query.order_by(Booking.id.desc()))]
+
+    @app.post("/api/bookings/{booking_id}/cancel")
+    def cancel(booking_id: int, user=Depends(current_user), db=Depends(database)):
+        write_lock(db)
+        row = db.get(Booking, booking_id)
+        if row is None:
+            raise HTTPException(404, "Booking not found")
+        if row.user_id != user.id:
+            raise HTTPException(403, "Only the booking owner can cancel")
+        event = get_event(db, row.event_id)
+        if row.status != "confirmed":
+            raise HTTPException(409, "Booking already cancelled")
+        if event.starts_at <= now():
+            raise HTTPException(409, "This event has started")
+        row.status = "cancelled"
+        event.seats_available += row.tickets
+        db.commit()
+        return receipt(row, event)
