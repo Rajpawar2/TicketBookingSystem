@@ -1,3 +1,8 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from argon2.exceptions import VerifyMismatchError
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from argon2 import PasswordHasher
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -32,5 +37,35 @@ def create_app(database_url, secret):
         except IntegrityError:
             raise HTTPException(409, "Email already registered")
         return {"id": user.id, "role": user.role}
+
+    @app.post("/api/auth/login")
+    def login(body: Credentials, db=Depends(database)):
+        user = db.query(User).filter_by(email=body.email.lower()).first()
+        try:
+            if user is None or not hasher.verify(user.password_hash, body.password):
+                raise HTTPException(401, "Invalid email or password")
+        except VerifyMismatchError:
+            raise HTTPException(401, "Invalid email or password")
+        expires = datetime.now(timezone.utc) + timedelta(hours=2)
+        token = jwt.encode({"sub": str(user.id), "exp": expires}, secret, algorithm="HS256")
+        return {"access_token": token, "token_type": "bearer", "role": user.role}
+
+    def current_user(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False)),
+                     db=Depends(database)):
+        try:
+            if auth is None:
+                raise HTTPException(401, "Please sign in")
+            claims = jwt.decode(auth.credentials, secret, algorithms=["HS256"],
+                                options={"require": ["exp", "sub"]})
+            user = db.get(User, int(claims["sub"]))
+        except (jwt.InvalidTokenError, ValueError):
+            raise HTTPException(401, "Sign in again")
+        if not user:
+            raise HTTPException(401, "Account unavailable")
+        return user
+
+    @app.get("/api/events")
+    def events(user=Depends(current_user)):
+        return []
 
     return app
