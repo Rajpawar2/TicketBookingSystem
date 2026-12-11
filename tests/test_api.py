@@ -145,3 +145,24 @@ def test_last_seat(client, roles):
     assert simultaneous(book) == [201, 409]
     assert len(client.get("/api/bookings/me", headers=guest).json()) == 1
     assert client.get("/api/events", headers=guest).json()[0]["seats_available"] == 0
+
+
+def test_cancel(client, roles):
+    admin, guest = roles
+    body = event()
+    client.post("/api/events", headers=admin, json=body).raise_for_status()
+    book = lambda: client.post("/api/events/1/book", headers=guest, json={"tickets": 2})
+    book().raise_for_status()
+    path = "/api/bookings/1/cancel"
+    assert client.post(path, headers=admin).status_code == 403
+    assert simultaneous(lambda: client.post(path, headers=guest)) == [200, 409]
+    assert client.get("/api/events", headers=guest).json()[0]["seats_available"] == 3
+    assert client.get("/api/bookings/me", headers=guest).json()[0]["status"] == "cancelled"
+    assert client.delete("/api/events/1", headers=admin).status_code == 409
+    book().raise_for_status()
+    body.pop("seats_available")
+    body["starts_at"] = "2000-01-01T12:00:00Z"
+    client.put("/api/events/1", headers=admin, json=body).raise_for_status()
+    assert client.post("/api/bookings/2/cancel", headers=guest).status_code == 409
+    latest = client.get("/api/bookings/me", headers=guest).json()[0]
+    assert latest["status"] == "confirmed" and latest["event"]["seats_available"] == 1
