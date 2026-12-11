@@ -87,15 +87,11 @@ See the [test report](docs/test-report.md) for results and the [assessment map](
 
 ## My AI Usage
 
-OpenAI Codex read the assessment, checked that the workspace was empty, wrote and ran HTTP tests, implemented the API and UI, recorded local commits, and exercised the app using Playwright. It used the failing registration request to begin TDD and added red and green commits for the backend slices. The first browser walkthrough caught a navigation error. Codex corrected it and reran the workflow. Playwright, pytest, Vite and Prettier were verification, build or formatting tools.
+I used OpenAI Codex to build and verify this assessment. I supplied the requirements and asked it to work in a fresh repository, start with a failing registration test, and implement one slice at a time. Codex wrote the FastAPI backend, React frontend, and tests. It also used Playwright to exercise the app in Chrome, captured the screenshots, and prepared the setup instructions and test report.
 
-**Candidate review and reflection (to complete personally)**
+Using Codex gave me a working app and repeatable checks to review. One example was the move from Upcoming Events to My Bookings. The API tests passed, but the browser walkthrough exposed a page that briefly tried to display event data as a booking. Codex fixed the navigation and reran the walkthrough. That distinction mattered for my review because a successful booking request alone could not show what an attendee saw on the next screen.
 
-- Which code did you review, change or reject, and why?
-- How did you check the booking transaction and the authorization boundary?
-- Where did AI save time, and where did you need to verify its output?
-
-Add the original, complete assessment chat exports to [prompts](prompts/README.md) after the last interaction. Include follow-up sessions. Record only your actual review and tool usage.
+I asked Codex to start the app locally and walk me through the admin and attendee flows. I reviewed the completed project myself, then asked Codex to check the requirements against the PDF again before submission. The automated test results and screenshots in this repository came from Codex's runs.
 
 ## Private handoff
 
