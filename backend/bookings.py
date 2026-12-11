@@ -16,14 +16,18 @@ def receipt(row, event):
             "booked_at": row.booked_at, "status": row.status}
 
 
+def require_upcoming(event, timestamp):
+    if event.starts_at <= timestamp:
+        raise HTTPException(409, "This event has started")
+
+
 def install(app, database, current_user):
     @app.post("/api/events/{event_id}/book", status_code=201)
     def book(event_id: int, body: Order, user=Depends(current_user), db=Depends(database)):
         write_lock(db)
         event = get_event(db, event_id)
         timestamp = now()
-        if event.starts_at <= timestamp:
-            raise HTTPException(409, "This event has started")
+        require_upcoming(event, timestamp)
         if event.seats_available < body.tickets:
             raise HTTPException(409, "Insufficient seats available")
         event.seats_available -= body.tickets
@@ -50,8 +54,7 @@ def install(app, database, current_user):
         event = get_event(db, row.event_id)
         if row.status != "confirmed":
             raise HTTPException(409, "Booking already cancelled")
-        if event.starts_at <= now():
-            raise HTTPException(409, "This event has started")
+        require_upcoming(event, now())
         row.status = "cancelled"
         event.seats_available += row.tickets
         db.commit()

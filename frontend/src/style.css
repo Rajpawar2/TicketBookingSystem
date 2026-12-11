@@ -326,3 +326,6 @@ article {
     height: 66px;
   }
 }
+.filter-buttons { display:flex; gap:6px; flex-wrap:wrap }
+header small, header button { white-space:nowrap }
+@media(max-width:700px){header .gap-4{gap:8px}}
