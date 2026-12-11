@@ -21,3 +21,15 @@ def connect(url):
 
     Base.metadata.create_all(engine)
     return sessionmaker(engine, expire_on_commit=False)
+
+
+class Event(Base):
+    __tablename__ = "events"
+    id = Column(Integer, primary_key=True)
+    code = Column(String, unique=True, nullable=False)
+    name = Column(String, nullable=False)
+    venue = Column(String, nullable=False)
+    category = Column(String, nullable=False)
+    starts_at = Column(String, nullable=False, index=True)
+    price_cents = Column(Integer, nullable=False)
+    seats_available = Column(Integer, nullable=False)

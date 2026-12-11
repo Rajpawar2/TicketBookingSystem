@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy.exc import IntegrityError
 
+from . import events
 from .db import User, connect
 
 hasher = PasswordHasher()
@@ -64,8 +65,10 @@ def create_app(database_url, secret):
             raise HTTPException(401, "Account unavailable")
         return user
 
-    @app.get("/api/events")
-    def events(user=Depends(current_user)):
-        return []
+    def admin(user=Depends(current_user)):
+        if user.role != "admin":
+            raise HTTPException(403, "Administrator access required")
+        return user
 
+    events.install(app, database, current_user, admin)
     return app
