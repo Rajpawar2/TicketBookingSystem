@@ -45,3 +45,61 @@ def test_authentication(client):
     assert client.get("/api/events").status_code == 401
     assert client.get("/api/events", headers={"Authorization": "Bearer invalid"}).status_code == 401
     assert client.post("/api/auth/login", json=account()).status_code == 401
+
+
+@pytest.fixture
+def roles(client):
+    from backend.db import User
+
+    def make(email, admin=False):
+        body = account(email)
+        client.post("/api/auth/register", json=body).raise_for_status()
+        if admin:
+            with client.app.state.sessions.begin() as db:
+                db.query(User).filter_by(email=email).one().role = "admin"
+        return login(client, body)
+
+    return make("director@example.org", True), make("guest@example.org")
+
+
+def event(**changes):
+    from datetime import datetime, timedelta, timezone
+    return dict({"code": "JAZZ-01", "name": "Midnight Quartet", "venue": "Blue Hall",
+                 "category": "Music", "starts_at": (datetime.now(timezone.utc) + timedelta(days=5)).isoformat(),
+                 "price": "12.30", "seats_available": 3}, **changes)
+
+
+def test_event_management(client, roles):
+    admin, guest = roles
+    path = "/api/events"
+    first = event()
+    for method, url, body in [("post", path, first), ("put", path + "/1", first),
+                              ("delete", path + "/1", None), ("post", path + "/1/add-seats", {"seats": 1})]:
+        assert client.request(method, url, headers=guest, json=body).status_code == 403
+    create = lambda body: client.post(path, json=body, headers=admin)
+    assert create(first).status_code == 201
+    assert create(first).status_code == 409
+    assert create(event(code="ALT")).status_code == 201
+    assert client.put(path + "/2", json=first, headers=admin).status_code == 409
+    first["name"] = "Updated"
+    assert client.put(path + "/1", json=first, headers=admin).json()["name"] == "Updated"
+    assert client.post(path + "/1/add-seats", json={"seats": 2}, headers=admin).json()["seats_available"] == 5
+    assert client.delete(path + "/2", headers=admin).status_code == 204
+
+
+def test_search(client, roles):
+    admin, guest = roles
+    rows = [event(starts_at="2098-04-01T12:00:00Z"),
+            event(code="ALT", name="Spring Relay", venue="Track", category="Sport",
+                  starts_at="2098-05-01T12:00:00Z", price="24.60"),
+            event(code="OLD", starts_at="2000-01-01T12:00:00Z")]
+    for row in rows:
+        client.post("/api/events", headers=admin, json=row).raise_for_status()
+    path = "/api/events"
+    assert len(client.get(path, headers=guest).json()) == 2
+    filters = {"name": "night", "venue": "blue", "category": "music",
+               "date_to": "2098-04-01T12:00:00Z", "max_price": "12.30"}
+    for params in [{k: v} for k, v in filters.items()] + [filters]:
+        assert [e["code"] for e in client.get(path + "/search", params=params, headers=guest).json()] == ["JAZZ-01"]
+    for params in [{"min_price": "24.60"}, {"date_from": "2098-05-01T12:00:00Z"}]:
+        assert [e["code"] for e in client.get(path + "/search", params=params, headers=guest).json()] == ["ALT"]
