@@ -103,3 +103,45 @@ def test_search(client, roles):
         assert [e["code"] for e in client.get(path + "/search", params=params, headers=guest).json()] == ["JAZZ-01"]
     for params in [{"min_price": "24.60"}, {"date_from": "2098-05-01T12:00:00Z"}]:
         assert [e["code"] for e in client.get(path + "/search", params=params, headers=guest).json()] == ["ALT"]
+
+
+def simultaneous(action):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    gate = Barrier(2)
+    def request(_):
+        gate.wait(timeout=5)
+        return action().status_code
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return sorted(pool.map(request, range(2)))
+
+
+def test_booking_rules(client, roles):
+    admin, guest = roles
+    body = event()
+    client.post("/api/events", headers=admin, json=body).raise_for_status()
+    book = lambda n: client.post("/api/events/1/book", headers=guest, json={"tickets": n})
+    for n in (0, -1, 1.5, True, "2", 4):
+        assert book(n).status_code in (409, 422)
+    assert client.get("/api/bookings/me", headers=guest).json() == []
+    assert client.get("/api/events", headers=guest).json()[0]["seats_available"] == 3
+    assert book(2).status_code == 201
+    assert client.get("/api/events", headers=guest).json()[0]["seats_available"] == 1
+    body.update(price="20.55", starts_at="2000-01-01T00:00:00Z")
+    body.pop("seats_available")
+    client.put("/api/events/1", headers=admin, json=body).raise_for_status()
+    assert book(1).status_code == 409
+    assert client.delete("/api/events/1", headers=admin).status_code == 409
+    row, = client.get("/api/bookings/me", headers=guest).json()
+    assert (row["tickets"], row["total"], row["status"]) == (2, "24.60", "confirmed")
+    assert row["booked_at"] and row["event"]["id"] == 1
+    assert client.get("/api/bookings/me", headers=admin).json() == []
+
+
+def test_last_seat(client, roles):
+    admin, guest = roles
+    client.post("/api/events", headers=admin, json=event(seats_available=1)).raise_for_status()
+    book = lambda: client.post("/api/events/1/book", headers=guest, json={"tickets": 1})
+    assert simultaneous(book) == [201, 409]
+    assert len(client.get("/api/bookings/me", headers=guest).json()) == 1
+    assert client.get("/api/events", headers=guest).json()[0]["seats_available"] == 0
