@@ -1,5 +1,7 @@
 # House · Event Ticket Booking System
 
+**Incubyte assessment by [Raj Pawar](https://github.com/Rajpawar2)**
+
 House is a local ticket office built with FastAPI, SQLAlchemy and persistent SQLite. Its React single-page application uses Vite, HTML5 and Tailwind CSS. Attendees can find upcoming events, reserve tickets and cancel their own bookings. Administrators manage events and capacity.
 
 ![Upcoming events in the running app](docs/screenshots/events.png)
